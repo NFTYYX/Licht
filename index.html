@@ -3,6 +3,7 @@
 <title>Fahrzeuglicht App</title>
 <meta name="claude:search" content="Bedienoberfläche für LED-Lampen am Auto mit Bluetooth-Controller „Lighting“ oder „QStar“. In einer Vorschau läuft sie als Demo ohne Lampen. Man zieht den Finger über ein Feld aus Leuchtpunkten und stellt so Helligkeit und Lichtfarbe ein, wählt Strobo-Modi mit Tempo und speichert Favoriten. Dunkles, reduziertes Design, das die eingestellte Lichtfarbe annimmt. Auch: LED-Controller-App, Alternative zu Lighting Driver.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#0f1012">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#0f1012;--p:#1d1f23;--ink:#f7f8f9;--mut:#a9aeb6;--l:#fff6ea}
@@ -157,4 +158,4 @@ $('add').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(!n){$
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({name:$('name').value,tab}));
 const start=d=>{if(d?.name)$('name').value=d.name;if(d?.tab)tab=d.tab;draw();status(window!==top?'Demo, ohne Lampen':'')};hot?.ready?hot.ready(start):start(hot?.data);
 }
-</script></body></html>
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
