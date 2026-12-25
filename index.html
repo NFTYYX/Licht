@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Fahrzeuglicht App</title>
-<meta name="claude:search" content="Bedienoberfläche für LED-Lampen am Auto mit Bluetooth-Controller „Lighting“ oder „QStar“. In einer Vorschau läuft sie als Demo ohne Lampen. Man zieht den Finger über ein Feld aus Leuchtpunkten und stellt so Helligkeit und Lichtfarbe ein, wählt Strobo-Modi mit Tempo und speichert Favoriten. Dunkles, reduziertes Design, das die eingestellte Lichtfarbe annimmt. Auch: LED-Controller-App, Alternative zu Lighting Driver.">
+<meta name="claude:search" content="Bedienoberfläche für LED-Lampen am Auto mit Bluetooth-Controller „Lighting“ oder „QStar“. In einer Vorschau läuft sie als Demo ohne Lampen. Man zieht den Finger über ein Feld aus Leuchtpunkten und stellt so Helligkeit und Lichtfarbe ein, sieht das Licht an gezeichneten Scheinwerfern, wählt Strobo-Modi mit Tempo und speichert Favoriten. Dunkles, reduziertes Design, das die eingestellte Lichtfarbe annimmt. Auch: LED-Controller-App, Alternative zu Lighting Driver.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#0f1012">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700&display=swap">
@@ -49,6 +49,15 @@ form{display:flex;gap:10px}#name{flex:1;height:50px;border:2px solid #5a5f68;bor
 form button{border-radius:16px;padding:0 18px;background:var(--ink);color:#0f1012;font-weight:700}#edit{justify-self:end;background:none;min-height:44px;color:var(--mut);font-weight:600}#msg{margin:0;color:var(--mut);min-height:1.4em}
 </style>
 <section class="pan">
+<style>
+#car{display:block;width:100%;height:auto;border-radius:26px;background:#16181b;--hb:0;--hc:#fff6ea}
+.gl{opacity:var(--hb)}.hf{fill:var(--hc)}.hc{stroke:var(--hc)}#car stop{stop-color:var(--hc)}
+</style>
+<svg id="car" viewBox="0 0 400 132" role="img" aria-label="Scheinwerfer, sie leuchten wie eingestellt"><defs><radialGradient id="ha"><stop stop-opacity=".85"/><stop offset=".35" stop-opacity=".32"/><stop offset="1" stop-opacity="0"/></radialGradient></defs>
+<path d="M0 132V48Q8 14 60 8Q200-6 340 8Q392 14 400 48V132Z" fill="#23262b"/><path d="M62 12Q200-2 338 12L300 30Q200 20 100 30Z" fill="#2d3137"/>
+<path d="M150 58H250L240 82H160Z" fill="#0b0c0e"/><path d="M155 66H245M158 74H242" stroke="#3a3f46" stroke-width="2"/><path d="M70 96H330L312 120H88Z" fill="#0b0c0e"/><path d="M82 104H318M86 112H314" stroke="#2d3137" stroke-width="2"/>
+<g id="hl"><path d="M8 40Q12 26 34 24L104 30Q128 33 136 52Q139 62 128 66L52 72Q24 73 14 58Q8 50 8 40Z" fill="#07080a" stroke="#4a4f57" stroke-width="2"/><path d="M15 42Q19 32 36 31L102 37Q121 39 128 52" fill="none" stroke="#3a3f46" stroke-width="5" stroke-linecap="round"/><circle cx="52" cy="53" r="13" fill="#1c1f23" stroke="#5a606a" stroke-width="2"/><circle cx="92" cy="54" r="10" fill="#1c1f23" stroke="#5a606a" stroke-width="2"/><g class="gl"><path class="hc" d="M15 42Q19 32 36 31L102 37Q121 39 128 52" fill="none" stroke-width="5" stroke-linecap="round"/><circle cx="52" cy="53" r="12" class="hf"/><circle cx="92" cy="54" r="9" class="hf"/><circle cx="52" cy="53" r="6" fill="#fff"/><circle cx="92" cy="54" r="4.5" fill="#fff"/></g></g><use href="#hl" transform="matrix(-1 0 0 1 400 0)"/>
+<g class="gl"><ellipse cx="66" cy="54" rx="118" ry="72" fill="url(#ha)"/><ellipse cx="334" cy="54" rx="118" ry="72" fill="url(#ha)"/></g></svg>
 <div class="num"><div><b id="bo"></b><span>Helligkeit</span></div><div><b id="to"></b><span id="kd"></span></div></div>
 <div class="tab" role="tablist"><button role="tab" data-t="licht">Licht</button><button role="tab" data-t="strobo">Strobo</button><button role="tab" data-t="fav">Favoriten</button></div>
 <div class="v" id="v-licht"><div><label for="bri">Helligkeit</label><input type="range" id="bri" min="5" max="100"></div><div><label for="tmp">Lichtfarbe</label><input type="range" id="tmp" min="3000" max="6500" step="50"></div></div>
@@ -128,7 +137,8 @@ const cv=$('cv'),cx=cv.getContext('2d');let W=0,H=0,cur={b:0,k:S.k},raf=0;
 function now(t){return calm.matches&&S.on?{b:S.b,k:S.k}:raw(t)}
 function raw(t){if(!S.on)return {b:0,k:S.k};if(mode){const p=((t-t0)/1000/mode.T[S.tempo])%1;return {b:S.b*mode.f(p),k:mode.k?mode.k(p):S.k}}return {b:S.b,k:S.k}}
 function paint(t){raf=0;const g=now(t),e=mode?1:.22;cur.b+=(g.b-cur.b)*e;cur.k+=(g.k-cur.k)*e;
- const [r,gr,b]=mix(cl(cur.k,3000,6500)),L=cur.b/100,px=30+(W-60)*(S.k-3000)/3500,py=H-30-(H-60)*(S.b-5)/95,st=17,nx=Math.floor((W-24)/st),ny=Math.floor((H-24)/st),ox=(W-(nx-1)*st)/2,oy=(H-(ny-1)*st)/2,rad=Math.max(W,H)*(.28+.5*L);
+ const [r,gr,b]=mix(cl(cur.k,3000,6500)),L=cur.b/100,hs=$('car').style,px=30+(W-60)*(S.k-3000)/3500,py=H-30-(H-60)*(S.b-5)/95,st=17,nx=Math.floor((W-24)/st),ny=Math.floor((H-24)/st),ox=(W-(nx-1)*st)/2,oy=(H-(ny-1)*st)/2,rad=Math.max(W,H)*(.28+.5*L);
+ hs.setProperty('--hc',`rgb(${r},${gr},${b})`);hs.setProperty('--hb',L<.01?0:(.12+.88*L).toFixed(3));
  cx.clearRect(0,0,W,H);
  for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const x=ox+i*st,y=oy+j*st,d=Math.hypot(x-px,y-py)/rad,a=L*Math.max(0,1-d*d);cx.fillStyle=a>.02?`rgba(${r},${gr},${b},${(.1+.9*a).toFixed(3)})`:'#2c2f34';cx.beginPath();cx.arc(x,y,1.8+5.4*a,0,7);cx.fill()}
  cx.strokeStyle='#0f1012';cx.lineWidth=9;cx.beginPath();cx.arc(px,py,17,0,7);cx.stroke();cx.strokeStyle='#fff';cx.lineWidth=4;cx.stroke();
