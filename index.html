@@ -1,96 +1,112 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Fahrzeuglicht App</title>
-<meta name="claude:search" content="Bedienoberfläche für LED-Lampen am Auto mit Bluetooth-Controller „Lighting“ oder „QStar“. In einer Vorschau läuft sie als Demo ohne Lampen. Man zieht den Finger über ein Feld aus Leuchtpunkten und stellt so Helligkeit und Lichtfarbe ein, sieht das Licht an gezeichneten Scheinwerfern, wählt Strobo-Modi mit Tempo und speichert Favoriten. Dunkles, reduziertes Design, das die eingestellte Lichtfarbe annimmt. Auch: LED-Controller-App, Alternative zu Lighting Driver.">
+<meta name="claude:search" content="Bedienoberfläche für LED-Lampen am Auto mit Bluetooth-Controller „Lighting“ oder „QStar“. Gezeichnete Scheinwerfer zeigen das Licht, darunter Balkenregler für Helligkeit und Lichtfarbe, Favoriten, Strobo-Schalter mit Tempo und Farbe und ein Feld, das bei jedem Tippen blitzt. Dunkles Cockpit-Design mit wählbarer Akzentfarbe. Auch: LED-Controller-App, Alternative zu Lighting Driver.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#0f1012">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700&display=swap">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#0b0c0e">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#0f1012;--p:#1d1f23;--ink:#f7f8f9;--mut:#a9aeb6;--l:#fff6ea}
-*{box-sizing:border-box;min-width:0}html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 "Red Hat Display",system-ui,sans-serif;overflow-x:clip}
-button,input{font:inherit;color:inherit}button{border:0;cursor:pointer;touch-action:manipulation}
-:focus-visible{outline:3px solid var(--l);outline-offset:3px}[hidden]{display:none!important}
-main{max-width:460px;margin:auto;padding:14px 16px 28px;display:grid;gap:16px}
-@media(min-width:820px){main{max-width:1080px;min-height:100%;grid-template:auto 1fr/minmax(0,1fr) 400px;gap:20px 40px;padding:28px 32px}header{grid-column:1/-1}.pan{align-content:center}#pad{height:auto!important;min-height:480px}}
+:root{color-scheme:dark;--bg:#0b0c0e;--p:#15171a;--k:#202328;--ln:#30343b;--ink:#f7f8f9;--mut:#a9aeb6;--ac:#ff3b4e;--at:#fff;--l:#fff6ea}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.35 "Saira Condensed","Arial Narrow",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}button{border:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}[hidden]{display:none!important}
+main{max-width:480px;margin:auto;padding:14px 14px 28px;display:grid;gap:12px;align-items:start}
+.pn{background:var(--p);border:1px solid var(--ln);border-radius:20px;padding:16px;display:grid;gap:14px}
+h1,h2{font-weight:700;text-transform:uppercase;letter-spacing:.05em;line-height:1.05;margin:0}h1{font-size:25px}h2{font-size:23px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px}.m{color:var(--mut);font-size:15px;margin:0}
+@media(min-width:860px){main{max-width:1000px;grid-template-columns:1fr 1fr;padding:28px 24px}header{grid-column:1/-1}.col{gap:12px}}
+.col{display:grid;gap:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><main>
 <style>
-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
-h1{font-size:21px;font-weight:700;line-height:1.15;margin:0}header span{color:var(--mut);font-size:14px}
-#pw{width:56px;height:56px;border-radius:50%;background:var(--p);display:grid;place-items:center;flex:none}
-#pw[aria-pressed=true]{background:var(--l);color:#0f1012}#pw svg{width:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
-#con{min-height:44px;padding:0 16px;border-radius:99px;background:var(--ink);color:#0f1012;font-weight:700}
-#pad{position:relative;height:min(40vh,340px);min-height:230px;border-radius:30px;background:#16181b;overflow:hidden;touch-action:none;cursor:crosshair}
-#cv{position:absolute;inset:0;width:100%;height:100%}
-#hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:14px;color:#fff;pointer-events:none}#hint b{background:#0f1012d9;padding:5px 12px;border-radius:99px;font-weight:600}
-</style>
-<header><div style="flex:1"><h1>Fahrzeuglicht</h1><span id="st" role="status">Nicht verbunden</span></div><button id="con">Verbinden</button><button id="pw" aria-label="Licht ein oder aus"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.5 6.8a8 8 0 1 0 11 0"/></svg></button></header>
-<div id="pad"><canvas id="cv" aria-hidden="true"></canvas><div id="hint"><b id="ht"></b></div></div>
-<style>
-.pan{display:grid;gap:20px;align-content:start}
-.num{display:grid;grid-template-columns:1fr 1fr;gap:16px}.num b{display:block;font-size:40px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.num span{color:var(--mut)}
-.tab{display:grid;grid-template-columns:repeat(3,1fr);background:var(--p);border-radius:18px;padding:4px}
-.tab button{min-height:46px;border-radius:14px;background:none;color:var(--mut);font-weight:600}.tab button[aria-selected=true]{background:var(--ink);color:#0f1012}
-.v{display:grid;gap:14px;align-content:start;min-height:270px}
-label{font-weight:600}
-input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;background:none;cursor:pointer}
-input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:9px;background:var(--t)}
-input[type=range]::-moz-range-track{height:12px;border-radius:9px;background:var(--t)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-9px;border-radius:50%;background:#fff;border:7px solid #0f1012;box-shadow:0 0 0 2.5px #fff}
-input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:7px solid #0f1012;box-shadow:0 0 0 2.5px #fff}
-#bri{--t:linear-gradient(90deg,#34373d,var(--l))}#tmp{--t:linear-gradient(90deg,#ffb35c,#ffe0b0 38%,#fff6ea 58%,#dfe9ff 80%,#bcd3ff)}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.g button{min-height:64px;border-radius:18px;background:var(--p);padding:10px 14px;text-align:left;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
-.g button.on{background:var(--l);color:#0f1012}.g small{display:block;font-size:14px;font-weight:500;color:var(--mut)}.g .on small{color:#33363b}
-.g svg{display:block;width:100%;height:16px;margin-top:6px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linejoin:round}
-.sp{display:flex;gap:8px;align-items:center}.sp span{flex:1;font-weight:600}.sp button{min-height:44px;padding:0 14px;border-radius:14px;background:var(--p);font-weight:600}.sp .on{background:var(--ink);color:#0f1012}
-.warn{margin:0;color:var(--mut);font-size:14px}
-form{display:flex;gap:10px}#name{flex:1;height:50px;border:2px solid #5a5f68;border-radius:16px;background:none;padding:0 14px}#name::placeholder{color:var(--mut)}
-form button{border-radius:16px;padding:0 18px;background:var(--ink);color:#0f1012;font-weight:700}#edit{justify-self:end;background:none;min-height:44px;color:var(--mut);font-weight:600}#msg{margin:0;color:var(--mut);min-height:1.4em}
-</style>
-<section class="pan">
-<style>
-#car{display:block;width:100%;height:auto;border-radius:26px;background:#16181b;--hb:0;--hc:#fff6ea}
+#con{flex:none;min-height:46px;padding:0 16px;border-radius:14px;background:var(--k);border:1px solid var(--ln);font-weight:600;display:flex;align-items:center;gap:9px}
+#con::before{content:"";flex:none;width:11px;height:11px;border-radius:50%;background:#ffc53d}#con.ok::before{background:#4be08a}
+#car{display:block;width:100%;height:auto;border-radius:20px;background:#16181b;--hb:0;--hc:#fff6ea}
 .gl{opacity:var(--hb)}.hf{fill:var(--hc)}.hc{stroke:var(--hc)}#car stop{stop-color:var(--hc)}
 </style>
+<header class="hd"><div><h1>Fahrzeuglicht</h1><p class="m" id="st" role="status">Nicht verbunden</p></div><button id="con">Verbinden</button></header>
+<div class="col">
 <svg id="car" viewBox="0 0 400 132" role="img" aria-label="Scheinwerfer, sie leuchten wie eingestellt"><defs><radialGradient id="ha"><stop stop-opacity=".85"/><stop offset=".35" stop-opacity=".32"/><stop offset="1" stop-opacity="0"/></radialGradient></defs>
 <path d="M0 132V48Q8 14 60 8Q200-6 340 8Q392 14 400 48V132Z" fill="#23262b"/><path d="M62 12Q200-2 338 12L300 30Q200 20 100 30Z" fill="#2d3137"/>
 <path d="M150 58H250L240 82H160Z" fill="#0b0c0e"/><path d="M155 66H245M158 74H242" stroke="#3a3f46" stroke-width="2"/><path d="M70 96H330L312 120H88Z" fill="#0b0c0e"/><path d="M82 104H318M86 112H314" stroke="#2d3137" stroke-width="2"/>
 <g id="hl"><path d="M8 40Q12 26 34 24L104 30Q128 33 136 52Q139 62 128 66L52 72Q24 73 14 58Q8 50 8 40Z" fill="#07080a" stroke="#4a4f57" stroke-width="2"/><path d="M15 42Q19 32 36 31L102 37Q121 39 128 52" fill="none" stroke="#3a3f46" stroke-width="5" stroke-linecap="round"/><circle cx="52" cy="53" r="13" fill="#1c1f23" stroke="#5a606a" stroke-width="2"/><circle cx="92" cy="54" r="10" fill="#1c1f23" stroke="#5a606a" stroke-width="2"/><g class="gl"><path class="hc" d="M15 42Q19 32 36 31L102 37Q121 39 128 52" fill="none" stroke-width="5" stroke-linecap="round"/><circle cx="52" cy="53" r="12" class="hf"/><circle cx="92" cy="54" r="9" class="hf"/><circle cx="52" cy="53" r="6" fill="#fff"/><circle cx="92" cy="54" r="4.5" fill="#fff"/></g></g><use href="#hl" transform="matrix(-1 0 0 1 400 0)"/>
 <g class="gl"><ellipse cx="66" cy="54" rx="118" ry="72" fill="url(#ha)"/><ellipse cx="334" cy="54" rx="118" ry="72" fill="url(#ha)"/></g></svg>
-<div class="num"><div><b id="bo"></b><span>Helligkeit</span></div><div><b id="to"></b><span id="kd"></span></div></div>
-<div class="tab" role="tablist"><button role="tab" data-t="licht">Licht</button><button role="tab" data-t="strobo">Strobo</button><button role="tab" data-t="fav">Favoriten</button></div>
-<div class="v" id="v-licht"><div><label for="bri">Helligkeit</label><input type="range" id="bri" min="5" max="100"></div><div><label for="tmp">Lichtfarbe</label><input type="range" id="tmp" min="3000" max="6500" step="50"></div></div>
-<div class="v" id="v-strobo"><div class="g" id="modes"></div><div class="sp" id="spd"><span>Tempo</span></div><p class="warn">Nicht im Straßenverkehr benutzen. Blitzlicht kann bei empfindlichen Menschen epileptische Anfälle auslösen. Mehr als drei Blitze pro Sekunde macht die App selbst nicht. „Lampe“ nutzt das Blinken, das im Controller steckt, dessen Tempo ist unbekannt. Beim Verlassen der App stoppt der Strobo.</p></div>
-<div class="v" id="v-fav"><div class="g" id="fl"></div><button id="edit"></button><form id="add"><input id="name" maxlength="18" autocomplete="off" aria-label="Name für neuen Favoriten" placeholder="Name, z. B. Nebel"><button>Speichern</button></form><p id="msg" role="status"></p></div>
+
 <style>
-details{border-top:1px solid #34373d;padding-top:6px}summary{min-height:44px;display:flex;align-items:center;color:var(--mut);font-weight:600;cursor:pointer}
-.dg{display:flex;flex-wrap:wrap;gap:8px}.dg button{min-height:44px;padding:0 14px;border-radius:14px;background:var(--p);font-weight:600}
-#uu{width:100%;height:48px;border:2px solid #5a5f68;border-radius:14px;background:none;padding:0 12px;margin:10px 0}
-#log{height:200px;overflow:auto;margin:10px 0 0;padding:10px 12px;border-radius:14px;background:#000;font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+#pw{flex:none;white-space:nowrap;min-height:46px;padding:0 6px 0 14px;border-radius:14px;background:var(--k);border:1.5px solid var(--ln);display:flex;align-items:center;gap:12px;font-weight:600}
+#pw i{width:50px;height:28px;border-radius:99px;background:#444a53;position:relative}#pw i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}
+#pw[aria-pressed=true]{border-color:var(--ac)}#pw[aria-pressed=true] i{background:var(--ac)}#pw[aria-pressed=true] i::after{transform:translateX(22px)}
+.sl .hd{align-items:end}.sl label{color:var(--mut);font-weight:600}.sl output{font-size:34px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.br{position:relative;height:54px;display:flex;align-items:end;gap:4px;margin-top:8px;border-radius:8px}
+.br i{flex:1;border-radius:4px;background:#2b2f36}.br input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;touch-action:pan-y}
+.br:has(:focus-visible){outline:3px solid var(--ink);outline-offset:4px}.ends{display:flex;justify-content:space-between;color:var(--mut);font-size:15px;margin-top:4px}
 </style>
+<section class="pn"><div class="hd"><h2>Licht</h2><button id="pw" aria-label="Licht ein oder aus"><span id="pt"></span><i></i></button></div>
+<div class="sl"><div class="hd"><label for="bri">Helligkeit</label><output id="bo"></output></div><div class="br" id="b-bri"><input type="range" id="bri" min="5" max="100"></div></div>
+<div class="sl"><div class="hd"><label for="tmp">Lichtfarbe</label><output id="to"></output></div><div class="br" id="b-tmp"><input type="range" id="tmp" min="3000" max="6500" step="50"></div><div class="ends"><span>Warm</span><span id="kd"></span><span>Kalt</span></div></div></section>
+<style>
+#fl{display:grid;grid-template-columns:repeat(auto-fill,minmax(134px,1fr));gap:8px}
+.ch{min-height:66px;border-radius:14px;background:var(--k);border:1.5px solid var(--ln);padding:8px 10px;font-weight:700;font-size:19px;line-height:1.15;overflow-wrap:anywhere;-webkit-touch-callout:none}
+.ch small{display:block;font-weight:500;font-size:15px;color:var(--mut)}.ch.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 16%,var(--k))}
+.lk{background:none;min-height:44px;color:var(--mut);font-weight:600;padding:0 4px}
+form{display:flex;gap:8px}#name{flex:1;height:48px;border:1.5px solid #5a5f68;border-radius:14px;background:none;padding:0 12px}#name::placeholder{color:var(--mut)}
+form button{border-radius:14px;padding:0 16px;background:var(--ink);color:#0b0c0e;font-weight:700}
+</style>
+<section class="pn"><div class="hd"><h2>Favoriten</h2><button class="lk" id="edit"></button></div><div id="fl"></div><p class="m">Tippen lädt, langes Drücken speichert die aktuelle Einstellung darauf.</p>
+<form id="add"><input id="name" maxlength="18" autocomplete="off" aria-label="Name für neuen Favoriten" placeholder="Neuer Favorit"><button>Speichern</button></form><div class="hd"><p class="m" id="msg" role="status"></p><button class="lk" id="undo" hidden>Rückgängig</button></div></section>
+</div><div class="col">
+<style>
+#modes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#modes button{min-height:112px;border-radius:14px;background:var(--k);border:1.5px solid var(--ln);padding:10px 4px 8px;display:grid;justify-items:center;align-content:space-between;gap:6px;font-weight:600;line-height:1.1;font-size:16px}
+#modes i{width:30px;height:50px;border-radius:9px;background:#0b0c0e;border:1.5px solid #444a53;padding:3px;display:block}#modes i::after{content:"";display:block;height:20px;border-radius:5px;background:#6a717c;transform:translateY(21px);transition:transform .12s}
+#modes .on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 16%,var(--k))}#modes .on i::after{background:var(--ac);transform:none}
+#stop i::after{display:none}#stop b{width:26px;height:26px;border-radius:6px;background:#6a717c;margin-top:12px}#stop:not(:disabled) b{background:var(--ac)}#stop:disabled{color:var(--mut);cursor:default}
+#b-spd{height:34px}
+#sc{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#sc button{min-height:48px;border-radius:12px;border:3px solid transparent;color:#0b0c0e;font-weight:700;font-size:16px;line-height:1.05}#sc button.on{box-shadow:0 0 0 2.5px var(--bg),0 0 0 5px var(--ink)}
+</style>
+<section class="pn"><h2>Strobo</h2><div id="modes"></div>
+<div class="sl"><div class="hd"><label for="spd">Tempo</label><output id="so"></output></div><div class="br" id="b-spd"><input type="range" id="spd" min="0" max="100" step="5"></div></div>
+<div><p class="m" style="margin-bottom:8px;font-weight:600">Strobo-Farbe</p><div id="sc"></div></div>
+<p class="m">Nicht im Straßenverkehr benutzen. Blitzlicht kann bei empfindlichen Menschen epileptische Anfälle auslösen, deshalb macht die App selbst höchstens drei Blitze pro Sekunde. „Lampe“ nutzt das Blinken im Controller, dessen Tempo ist unbekannt. Beim Verlassen der App stoppt der Strobo.</p></section>
+<style>
+#tap{min-height:74px;border-radius:20px;background:var(--p);border:1px solid var(--ln);display:flex;align-items:center;justify-content:center;gap:14px;padding:0 16px;text-align:left}#tap b{font-size:23px;text-transform:uppercase;letter-spacing:.05em}#tap span{color:var(--mut);font-size:16px;line-height:1.15}
+#pad{position:fixed;inset:0;z-index:9;background:#0b0c0e;display:grid;place-items:center;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;padding:20px}
+#pad b{display:block;font-size:44px;line-height:1.05}#ring{width:min(62vw,300px);aspect-ratio:1;border-radius:50%;border:10px solid #30343b;margin:0 auto 26px}#pad.hit #ring{border-color:var(--l);background:var(--l)}
+#cl{position:absolute;right:16px;top:16px;min-height:48px;padding:0 20px;border-radius:14px;background:var(--k);border:1px solid var(--ln);font-weight:700}
+#acs{display:flex;gap:10px}#acs button{width:44px;height:44px;border-radius:50%;border:4px solid var(--p)}#acs .on{box-shadow:0 0 0 2.5px var(--ink)}
+details{padding:0 4px}summary{min-height:44px;display:flex;align-items:center;color:var(--mut);font-weight:600;cursor:pointer}
+.dg{display:flex;flex-wrap:wrap;gap:8px}.dg button{min-height:44px;padding:0 14px;border-radius:12px;background:var(--k);font-weight:600}
+#uu{width:100%;height:48px;border:1.5px solid #5a5f68;border-radius:12px;background:none;padding:0 12px;margin:10px 0}
+#log{height:200px;overflow:auto;margin:0;padding:10px 12px;border-radius:12px;background:#000;font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<button id="tap"><b>Takt</b><span>Bildschirm antippen,<br>Scheinwerfer blitzen</span></button>
+<div class="pn hd" style="display:flex"><span style="font-weight:600">Akzentfarbe</span><div id="acs"></div></div>
 <details id="diag"><summary>Verbindung prüfen</summary><div class="dg"><button id="all">Alle Geräte zeigen</button><button id="ver">Version abfragen</button><button id="nxt">Nächster Kanal</button><button id="dis">Trennen</button><button id="cp">Protokoll kopieren</button></div><input id="uu" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Eigene Service-UUID" placeholder="Eigene Service-UUID, z. B. FFE0"><pre id="log"></pre></details>
-</section></main>
+</div></main>
+<div id="pad" role="dialog" aria-label="Takt" hidden><button id="cl">Schließen</button><div><div id="ring"></div><b>Tippe im Takt</b><p class="m">Höchstens drei Blitze pro Sekunde</p></div></div>
 <script>
 {
 const $=i=>document.getElementById(i),R=document.documentElement.style,cl=(x,a,b)=>Math.min(b,Math.max(a,x));
 const DEF=[{n:'Warm',k:3000,b:60},{n:'Neutral',k:4300,b:80},{n:'Tageslicht',k:5500,b:100},{n:'Kalt',k:6500,b:100}];
-let S={on:true,k:4300,b:80,tempo:1,fav:DEF},mode=null,t0=0,tab='licht',ed=false;
-try{const o=JSON.parse(localStorage.getItem('licht'));if(o&&Array.isArray(o.fav))S={...S,...o}}catch(e){}
+const AC=[['Rot','#ff3b4e'],['Pink','#f23ba0'],['Blau','#3d8bff'],['Orange','#ff8a1f']];
+let S={on:true,k:4300,b:80,sp:.5,sc:0,ac:0,fav:DEF},mode=null,t0=0,ed=false,back=null,hitT=-9e9;
+try{const o=JSON.parse(localStorage.getItem('licht'));if(o&&Array.isArray(o.fav)){if(o.sp==null&&o.tempo!=null)o.sp=o.tempo/2;S={...S,...o}}}catch(e){}
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const ST=[[3000,255,179,92],[4300,255,224,176],[5000,255,246,234],[5800,223,233,255],[6500,188,211,255]];
 const mix=k=>{let i=1;while(i<4&&ST[i][0]<k)i++;const a=ST[i-1],b=ST[i],t=(k-a[0])/(b[0]-a[0]);return [1,2,3].map(j=>Math.round(a[j]+(b[j]-a[j])*t))},rgb=k=>`rgb(${mix(k)})`;
 const kind=k=>k<3700?'Warmweiß':k<5000?'Neutralweiß':k<6000?'Tageslichtweiß':'Kaltweiß';
-// Zyklusdauer in Sekunden je Tempo. So gewählt, dass nie mehr als 3 Blitze in eine Sekunde fallen.
+// T: Zyklusdauer in Sekunden bei Tempo 0 und 100. Kürzer nie, sonst wären es mehr als 3 Blitze pro Sekunde.
 const win=(...w)=>p=>w.some(x=>p>=x&&p<x+.12)?1:.04,MO='101010001110111011100010101'+'0000000';
 const MODES=[
-{id:'lampe',nat:1,n:'Lampe',T:[1,.7,.5],f:p=>p<.5?1:.04,d:'M0 14h10V2h10v12h10V2h10v12h10V2h10v12h10V2h10'},
-{id:'blitz',n:'Blitz',T:[1,.6,.38],f:p=>p<.35?1:.04,d:'M0 14h6V2h8v12h16V2h8v12h16V2h8v12h18'},
-{id:'doppel',n:'Doppelblitz',T:[1.8,1.3,.95],f:win(0,.22),d:'M0 14h8V2h5v12h5V2h5v12h24V2h5v12h5V2h5v12h13'},
-{id:'dreifach',n:'Dreifachblitz',T:[2.2,1.7,1.3],f:win(0,.2,.4),d:'M0 14h12V2h6v12h6V2h6v12h6V2h6v12h38'},
-{id:'puls',n:'Puls',T:[4,2.6,1.6],f:p=>.08+.92*(.5-.5*Math.cos(p*6.283)),d:'M0 14q10 0 20-12 10 12 20 12t20-12q10 12 20 12'},
-{id:'wechsel',n:'Warm und kalt',T:[4,2.6,1.6],f:()=>1,k:p=>3000+3500*(.5-.5*Math.cos(p*6.283)),d:'M0 8q10-12 20 0t20 0 20 0 20 0'},
-{id:'sos',n:'SOS',T:[10.2,8.2,6.8],f:p=>MO[Math.floor(p*MO.length)]=='1'?1:.04,d:'M0 14h4V2h3v12h4V2h3v12h4V2h3v12h6V2h9v12h4V2h9v12h4V2h9v12h18'}];
+{id:'lampe',nat:1,n:'Lampe',T:[1,.5],f:p=>p<.5?1:.04},
+{id:'blitz',n:'Blitz',T:[1.2,.38],f:p=>p<.35?1:.04},
+{id:'doppel',n:'Doppel',T:[2,.95],f:win(0,.22)},
+{id:'dreifach',n:'Dreifach',T:[2.4,1.3],f:win(0,.2,.4)},
+{id:'puls',n:'Puls',T:[5,1.6],f:p=>.08+.92*(.5-.5*Math.cos(p*6.283))},
+{id:'wechsel',n:'Warm/kalt',T:[5,1.6],f:()=>1,k:p=>3000+3500*(.5-.5*Math.cos(p*6.283))},
+{id:'sos',n:'SOS',T:[10.2,6.8],f:p=>MO[Math.floor(p*MO.length)]=='1'?1:.04}],TAP={id:'takt',tap:1,n:'Takt'};
+const SC=[['Wie oben',0],['Warm',3000],['Neutral',4300],['Kalt',6500]];
 // ---- Bluetooth ----
 // Lighting: FA SEQ AA 03 gelb hell blinken CRC DD. QStar: 56 gelb weiß hell blinken 00 AA.
 const hex=a=>[...a].map(x=>x.toString(16).padStart(2,'0').toUpperCase()).join(' ');
@@ -99,11 +115,11 @@ const u16=x=>'0000'+x.toString(16).padStart(4,'0')+'-0000-1000-8000-00805f9b34fb
 const SRV=[0xFFD5,0xFFD0,0xFFE0,0xFFE5,0xFFF0,0xFF00,0xFF10,0xFFA0,0xFFB0,0xAE30].map(u16).concat('6e400001-b5a3-f393-e0a9-e50e24dcca9e','49535343-fe7d-4ae5-8fa9-9fafd205e455');
 let devs=[],live=false;
 const log=t=>{const l=$('log');l.append(new Date().toLocaleTimeString('de-DE')+'  '+t+'\n');while(l.childNodes.length>300)l.firstChild.remove();l.scrollTop=l.scrollHeight};
-const status=t=>{$('st').textContent=t||(devs.length?devs.length>1?devs.length+' Lampen verbunden':'Verbunden mit '+devs[0].name:'Nicht verbunden');$('con').textContent=devs.length?'Weitere':'Verbinden'};
+const status=t=>{$('st').textContent=t||(devs.length?devs.length>1?devs.length+' Lampen verbunden':'Verbunden mit '+devs[0].name:'Nicht verbunden');$('con').textContent=devs.length?'Weitere':'Verbinden';$('con').classList.toggle('ok',!!devs.length)};
 const put=(c,a)=>c.properties.writeWithoutResponse?c.writeValueWithoutResponse(new Uint8Array(a)):c.writeValueWithResponse(new Uint8Array(a));
 const nap=ms=>new Promise(r=>setTimeout(r,ms)),short=u=>u.startsWith('0000')?u.slice(4,8).toUpperCase():u;
-function want(d){const t=performance.now(),nat=S.on&&mode&&mode.nat,g=nat?{b:S.b,k:S.k}:raw(t);let b=Math.round(g.b);if(S.on&&mode&&!nat){if(b<=S.b*.05)b=0;else if(mode.id=='puls')b=Math.min(100,Math.round(b/4)*4)}
- const y=cl(Math.round((6500-g.k)/35),0,100);return d.old?[y,100-y,b,nat?S.tempo+1:0]:[y,b,nat?1:0]}
+function want(d){const t=performance.now(),nat=S.on&&mode&&mode.nat,g=nat?{b:S.b,k:S.k}:raw(t);let b=Math.round(g.b);if(S.on&&mode&&!nat){if(b<=Math.max(1,S.b*.05))b=0;else if(mode.id=='puls')b=Math.min(100,Math.round(b/4)*4)}
+ const y=cl(Math.round((6500-g.k)/35),0,100);return d.old?[y,100-y,b,nat?1+Math.round(S.sp*2):0]:[y,b,nat?1:0]}
 async function pump(d){if(!live||d.busy)return;const w=want(d),k=w.join();if(k==d.last)return;d.busy=true;d.last=k;const f=d.old?[0x56,...w,0,0xAA]:frame(d.seq++,0xAA,w);
  try{await put(d.ch[d.i],f);if(!mode)log(d.name+' < '+hex(f))}catch(e){d.last='';log('Senden fehlgeschlagen: '+e.message);if(++d.err>4&&devs.includes(d)){d.dev.gatt.disconnect()}}
  await nap(mode&&['puls','wechsel'].includes(mode.id)?110:55);d.busy=false}
@@ -133,39 +149,49 @@ $('nxt').onclick=()=>{if(!devs.length)log('Erst verbinden.');for(const d of devs
 $('dis').onclick=()=>[...devs].forEach(d=>d.dev.gatt.disconnect());
 $('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('log').textContent);$('cp').textContent='Kopiert'}catch(e){getSelection().selectAllChildren($('log'));$('cp').textContent='Markiert'}setTimeout(()=>$('cp').textContent='Protokoll kopieren',1600)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode){mode=null;set()}});
-const cv=$('cv'),cx=cv.getContext('2d');let W=0,H=0,cur={b:0,k:S.k},raf=0;
+let cur={b:0,k:S.k},raf=0,ph=0,lt=0;
 function now(t){return calm.matches&&S.on?{b:S.b,k:S.k}:raw(t)}
-function raw(t){if(!S.on)return {b:0,k:S.k};if(mode){const p=((t-t0)/1000/mode.T[S.tempo])%1;return {b:S.b*mode.f(p),k:mode.k?mode.k(p):S.k}}return {b:S.b,k:S.k}}
-function paint(t){raf=0;const g=now(t),e=mode?1:.22;cur.b+=(g.b-cur.b)*e;cur.k+=(g.k-cur.k)*e;
- const [r,gr,b]=mix(cl(cur.k,3000,6500)),L=cur.b/100,hs=$('car').style,px=30+(W-60)*(S.k-3000)/3500,py=H-30-(H-60)*(S.b-5)/95,st=17,nx=Math.floor((W-24)/st),ny=Math.floor((H-24)/st),ox=(W-(nx-1)*st)/2,oy=(H-(ny-1)*st)/2,rad=Math.max(W,H)*(.28+.5*L);
- hs.setProperty('--hc',`rgb(${r},${gr},${b})`);hs.setProperty('--hb',L<.01?0:(.12+.88*L).toFixed(3));
- cx.clearRect(0,0,W,H);
- for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const x=ox+i*st,y=oy+j*st,d=Math.hypot(x-px,y-py)/rad,a=L*Math.max(0,1-d*d);cx.fillStyle=a>.02?`rgba(${r},${gr},${b},${(.1+.9*a).toFixed(3)})`:'#2c2f34';cx.beginPath();cx.arc(x,y,1.8+5.4*a,0,7);cx.fill()}
- cx.strokeStyle='#0f1012';cx.lineWidth=9;cx.beginPath();cx.arc(px,py,17,0,7);cx.stroke();cx.strokeStyle='#fff';cx.lineWidth=4;cx.stroke();
+function raw(t){if(!S.on)return {b:0,k:S.k};if(mode){const k=S.sc||S.k;if(mode.tap)return {b:t-hitT<130?S.b:0,k};const p=((t-t0)/1000/(mode.T[0]+(mode.T[1]-mode.T[0])*S.sp))%1;return {b:S.b*mode.f(p),k:mode.k?mode.k(p):k}}return {b:S.b,k:S.k}}
+function paint(t){raf=0;const g=now(t),e=mode?1:.22;cur.b+=(g.b-cur.b)*e;cur.k+=(g.k-cur.k)*e;const L=cur.b/100,h=$('car').style;
+ h.setProperty('--hc',`rgb(${mix(cl(cur.k,3000,6500))})`);h.setProperty('--hb',L<.01?0:(.12+.88*L).toFixed(3));
+ if(mode?.tap)$('pad').classList.toggle('hit',t-hitT<130);
  if((S.on&&mode&&!calm.matches)||Math.abs(g.b-cur.b)>.3||Math.abs(g.k-cur.k)>8)kick()}
 const kick=()=>{if(!raf)raf=requestAnimationFrame(paint)};
-const ro=new ResizeObserver(()=>{const r=$('pad').getBoundingClientRect(),q=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*q;cv.height=H*q;cx.setTransform(q,0,0,q,0,0);kick()});ro.observe($('pad'));
-const btn=(h,on,f)=>{const b=document.createElement('button');b.className=on?'on':'';b.setAttribute('aria-pressed',on);b.append(...h);b.onclick=f;return b},small=t=>{const s=document.createElement('small');s.textContent=t;return s};
-$('modes').innerHTML=MODES.map(m=>`<button data-m="${m.id}">${m.n}<svg viewBox="0 0 80 16" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="${m.d}"/></svg></button>`).join('');
-$('spd').insertAdjacentHTML('beforeend',['Langsam','Mittel','Schnell'].map((x,i)=>`<button data-s="${i}">${x}</button>`).join(''));
-function draw(){R.setProperty('--l',rgb(S.k));$('pw').setAttribute('aria-pressed',S.on);
- $('bo').textContent=S.b+' %';$('to').textContent=S.k+' K';$('kd').textContent=kind(S.k);$('bri').value=S.b;$('tmp').value=S.k;
- $('ht').textContent=!S.on?'Licht ist aus':mode?mode.n+(calm.matches?' läuft, Vorschau ohne Blitzen':' läuft'):'Ziehen: links warm, oben hell';
- for(const b of document.querySelectorAll('[data-t]'))b.setAttribute('aria-selected',b.dataset.t==tab);
- for(const x of['licht','strobo','fav'])$('v-'+x).hidden=x!=tab;
- for(const b of document.querySelectorAll('[data-m]')){const o=!!mode&&mode.id==b.dataset.m;b.className=o?'on':'';b.setAttribute('aria-pressed',o)}
- for(const b of document.querySelectorAll('[data-s]')){const o=+b.dataset.s==S.tempo;b.className=o?'on':'';b.setAttribute('aria-pressed',o)}
- $('edit').hidden=!S.fav.length;$('edit').textContent=ed?'Fertig':'Bearbeiten';
- $('fl').replaceChildren(...S.fav.map((f,i)=>btn([f.n,small(ed?'Löschen':f.b+' %, '+f.k+' K')],!ed&&!mode&&f.k==S.k&&f.b==S.b,()=>{if(ed){S.fav=S.fav.filter((_,j)=>j!=i);if(!S.fav.length)ed=false;$('msg').textContent=f.n+' gelöscht.'}else{S.k=f.k;S.b=f.b;S.on=true;mode=null}set()})));kick()}
+const N=20;for(const [id,h] of [['bri',i=>34+66*i/(N-1)],['tmp',()=>78],['spd',()=>100]])$('b-'+id).insertAdjacentHTML('afterbegin',Array.from({length:N},(_,i)=>`<i style="height:${h(i)}%"></i>`).join(''));
+const bars=(id,f,col)=>{const n=Math.max(1,Math.round(f*N));[...$('b-'+id).querySelectorAll('i')].forEach((b,i)=>{b.style.background=i<n?col(i):'';b.style.boxShadow=i==n-1?`0 0 14px ${col(i)}`:''})};
+$('modes').innerHTML=MODES.map(m=>`<button data-m="${m.id}"><i></i><span>${m.n}</span></button>`).join('')+'<button id="stop"><b></b><span>Stopp</span></button>';
+$('sc').innerHTML=SC.map((c,i)=>`<button data-c="${c[1]}">${c[0]}</button>`).join('');
+$('acs').innerHTML=AC.map((a,i)=>`<button data-a="${i}" aria-label="${a[0]}" style="background:${a[1]}"></button>`).join('');
+const pr=(b,o)=>{b.classList.toggle('on',o);b.setAttribute('aria-pressed',o)};
+function draw(){R.setProperty('--l',rgb(S.k));R.setProperty('--ac',(AC[S.ac]||AC[0])[1]);
+ $('pw').setAttribute('aria-pressed',S.on);$('pt').textContent=S.on?'Licht an':'Licht aus';
+ $('bri').value=S.b;$('tmp').value=S.k;$('spd').value=S.sp*100;$('bo').textContent=S.b+' %';$('to').textContent=S.k+' K';$('kd').textContent=kind(S.k);$('so').textContent=Math.round(S.sp*100)+' %';
+ bars('bri',S.b/100,()=>'var(--ac)');bars('tmp',(S.k-3000)/3500,i=>rgb(3000+3500*i/(N-1)));bars('spd',S.sp,()=>'#d5d9df');
+ for(const b of document.querySelectorAll('[data-m]'))pr(b,!!mode&&mode.id==b.dataset.m);$('stop').disabled=!mode;
+ for(const b of document.querySelectorAll('[data-c]')){pr(b,+b.dataset.c==S.sc);b.style.background=rgb(+b.dataset.c||S.k)}
+ for(const b of document.querySelectorAll('[data-a]'))pr(b,+b.dataset.a==S.ac);
+ $('edit').hidden=!S.fav.length;$('edit').textContent=ed?'Fertig':'Löschen';$('undo').hidden=!back;
+ $('fl').replaceChildren(...S.fav.map((f,i)=>{const b=document.createElement('button'),s=document.createElement('small');b.className='ch';s.textContent=ed?'Löschen':f.b+' %, '+f.k+' K';b.append(f.n,s);pr(b,!ed&&!mode&&f.k==S.k&&f.b==S.b);
+  let h=0,held=false;b.onpointerdown=()=>{held=false;if(!ed)h=setTimeout(()=>{held=true;keep(f.n+' überschrieben.');S.fav=S.fav.map((x,j)=>j==i?{...x,k:S.k,b:S.b}:x);navigator.vibrate?.(40);set()},650)};
+  b.onpointerup=b.onpointercancel=b.onpointerleave=()=>clearTimeout(h);b.oncontextmenu=e=>e.preventDefault();
+  b.onclick=()=>{if(held)return;if(ed){keep(f.n+' gelöscht.');S.fav=S.fav.filter((_,j)=>j!=i);if(!S.fav.length)ed=false}else{S.k=f.k;S.b=f.b;S.on=true;mode=null}set()};return b}));kick()}
+const keep=t=>{back=S.fav;$('msg').textContent=t};
 function set(){draw();send();try{localStorage.setItem('licht',JSON.stringify(S))}catch(e){}}
-document.addEventListener('click',e=>{const d=e.target.closest('[data-t],[data-m],[data-s]')?.dataset;if(!d)return;if(d.t)tab=d.t;if(d.s)S.tempo=+d.s;if(d.m){mode=mode?.id==d.m?null:MODES.find(m=>m.id==d.m);t0=performance.now();S.on=true}set()});
+document.addEventListener('click',e=>{const d=e.target.closest('[data-m],[data-c],[data-a]')?.dataset;if(!d)return;
+ if(d.a){S.ac=+d.a;draw();try{localStorage.setItem('licht',JSON.stringify(S))}catch(_){}return}
+ if(d.c)S.sc=+d.c;if(d.m){mode=mode?.id==d.m?null:MODES.find(m=>m.id==d.m);t0=performance.now();S.on=true}set()});
+$('stop').onclick=()=>{mode=null;set()};
 $('pw').onclick=()=>{S.on=!S.on;if(!S.on)mode=null;set()};
-$('bri').oninput=e=>{S.b=+e.target.value;S.on=true;set()};$('tmp').oninput=e=>{S.k=+e.target.value;S.on=true;set()};
-const pad=$('pad'),mv=e=>{const r=pad.getBoundingClientRect();S.k=Math.round((3000+3500*cl((e.clientX-r.left-30)/(r.width-60),0,1))/50)*50;S.b=Math.round(5+95*cl((r.bottom-30-e.clientY)/(r.height-60),0,1));S.on=true;set()};
-pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);mv(e)};pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))mv(e)};
-$('edit').onclick=()=>{ed=!ed;draw()};
-$('add').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(!n){$('msg').textContent='Gib zuerst einen Namen ein.';$('name').focus();return}S.fav=[...S.fav.filter(f=>f.n!=n),{n,k:S.k,b:S.b}];$('name').value='';$('name').blur();$('msg').textContent=n+' gespeichert.';set()};
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({name:$('name').value,tab}));
-const start=d=>{if(d?.name)$('name').value=d.name;if(d?.tab)tab=d.tab;draw();status(window!==top?'Demo, ohne Lampen':'')};hot?.ready?hot.ready(start):start(hot?.data);
+$('bri').oninput=e=>{S.b=+e.target.value;S.on=true;set()};$('tmp').oninput=e=>{S.k=+e.target.value;S.on=true;set()};$('spd').oninput=e=>{S.sp=e.target.value/100;set()};
+const shut=()=>{$('pad').hidden=true;if(mode?.tap)mode=null;set();$('tap').focus({preventScroll:true})};
+$('tap').onclick=()=>{mode=TAP;hitT=-9e9;S.on=true;$('pad').hidden=false;$('cl').focus();set()};$('cl').onclick=shut;
+const hit=()=>{const t=performance.now();if(mode?.tap&&t-hitT>=340){hitT=t;live=true;devs.forEach(pump);kick()}};
+$('pad').onpointerdown=e=>{if(e.target.id!='cl')hit()};
+addEventListener('keydown',e=>{if($('pad').hidden)return;if(e.key=='Escape')shut();else if(e.key==' '&&e.target.id!='cl'){e.preventDefault();hit()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('pad').hidden)shut()});
+$('edit').onclick=()=>{ed=!ed;draw()};$('undo').onclick=()=>{S.fav=back;back=null;$('msg').textContent='Wiederhergestellt.';set()};
+$('add').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(!n){$('msg').textContent='Gib zuerst einen Namen ein.';$('name').focus();return}keep(n+' gespeichert.');S.fav=[...S.fav.filter(f=>f.n!=n),{n,k:S.k,b:S.b}];$('name').value='';$('name').blur();set()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({name:$('name').value}));
+const start=d=>{if(d?.name)$('name').value=d.name;draw();status(window!==top?'Demo, ohne Lampen':'')};hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
