@@ -57,7 +57,7 @@ h1,h2{font-weight:700;text-transform:uppercase;letter-spacing:.05em;line-height:
 form{display:flex;gap:8px}#name{flex:1;height:48px;border:1.5px solid #5a5f68;border-radius:14px;background:none;padding:0 12px}#name::placeholder{color:var(--mut)}
 form button{border-radius:14px;padding:0 16px;background:var(--ink);color:#0b0c0e;font-weight:700}
 </style>
-<section class="pn"><div class="hd"><h2>Favoriten</h2><button class="lk" id="edit"></button></div><div id="fl"></div><p class="m">Tippen lädt, langes Drücken speichert die aktuelle Einstellung darauf.</p>
+<section class="pn"><div class="hd"><h2>Favoriten</h2><button class="lk" id="edit"></button></div><div id="fl"></div><p class="m">Tippen lädt, eine Sekunde gedrückt halten überschreibt mit der aktuellen Einstellung.</p>
 <form id="add"><input id="name" maxlength="18" autocomplete="off" aria-label="Name für neuen Favoriten" placeholder="Neuer Favorit"><button>Speichern</button></form><div class="hd"><p class="m" id="msg" role="status"></p><button class="lk" id="undo" hidden>Rückgängig</button></div></section>
 </div><div class="col">
 <style>
@@ -94,8 +94,11 @@ details{padding:0 4px}summary{min-height:44px;display:flex;align-items:center;co
 const $=i=>document.getElementById(i),R=document.documentElement.style,cl=(x,a,b)=>Math.min(b,Math.max(a,x));
 const DEF=[{n:'Warm',k:3000,b:60},{n:'Neutral',k:4300,b:80},{n:'Tageslicht',k:5500,b:100},{n:'Kalt',k:6500,b:100}];
 const AC=[['Rot','#ff3b4e'],['Pink','#f23ba0'],['Blau','#3d8bff'],['Orange','#ff8a1f']];
-let S={on:true,k:4300,b:80,sp:.5,sc:0,ac:0,fav:DEF},mode=null,t0=0,ed=false,back=null,hitT=-9e9;
-try{const o=JSON.parse(localStorage.getItem('licht'));if(o&&Array.isArray(o.fav)){if(o.sp==null&&o.tempo!=null)o.sp=o.tempo/2;S={...S,...o}}}catch(e){}
+let S={fix:1,on:true,k:4300,b:80,sp:.5,sc:0,ac:0,fav:DEF},mode=null,t0=0,ed=false,back=null,hitT=-9e9;
+try{const o=JSON.parse(localStorage.getItem('licht'));if(o&&Array.isArray(o.fav)){if(o.sp==null&&o.tempo!=null)o.sp=o.tempo/2;
+ // Einmalig: Standard-Favoriten zurücksetzen, die versehentlich mit den Werten eines anderen überschrieben wurden.
+ if(!o.fix){o.fav=o.fav.map((f,i)=>{const d=DEF.find(x=>x.n==f.n);return d&&(f.k!=d.k||f.b!=d.b)&&o.fav.some((g,j)=>j!=i&&g.k==f.k&&g.b==f.b)?{...d}:f});o.fix=1}
+ S={...S,...o}}}catch(e){}
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const ST=[[3000,255,179,92],[4300,255,224,176],[5000,255,246,234],[5800,223,233,255],[6500,188,211,255]];
 const mix=k=>{let i=1;while(i<4&&ST[i][0]<k)i++;const a=ST[i-1],b=ST[i],t=(k-a[0])/(b[0]-a[0]);return [1,2,3].map(j=>Math.round(a[j]+(b[j]-a[j])*t))},rgb=k=>`rgb(${mix(k)})`;
@@ -175,10 +178,11 @@ function draw(){R.setProperty('--l',rgb(S.k));R.setProperty('--ac',(AC[S.ac]||AC
  for(const b of document.querySelectorAll('[data-c]')){pr(b,+b.dataset.c==S.sc);b.style.background=rgb(+b.dataset.c||S.k)}
  for(const b of document.querySelectorAll('[data-a]'))pr(b,+b.dataset.a==S.ac);
  $('edit').hidden=!S.fav.length;$('edit').textContent=ed?'Fertig':'Löschen';$('undo').hidden=!back;
- $('fl').replaceChildren(...S.fav.map((f,i)=>{const b=document.createElement('button'),s=document.createElement('small');b.className='ch';s.textContent=ed?'Löschen':f.b+' %, '+f.k+' K';b.append(f.n,s);pr(b,!ed&&!mode&&f.k==S.k&&f.b==S.b);
-  let h=0,held=false;b.onpointerdown=()=>{held=false;if(!ed)h=setTimeout(()=>{held=true;keep(f.n+' überschrieben.');S.fav=S.fav.map((x,j)=>j==i?{...x,k:S.k,b:S.b}:x);navigator.vibrate?.(40);set()},650)};
+ const same=f=>f.k==S.k&&f.b==S.b;let sel=S.fav.findIndex(f=>f.n==S.sel&&same(f));if(sel<0)sel=S.fav.findIndex(same);
+ $('fl').replaceChildren(...S.fav.map((f,i)=>{const b=document.createElement('button'),s=document.createElement('small');b.className='ch';s.textContent=ed?'Löschen':f.b+' %, '+f.k+' K';b.append(f.n,s);pr(b,!ed&&!mode&&i==sel);
+  let h=0,held=false,px=0,py=0;b.onpointermove=e=>{if(Math.hypot(e.clientX-px,e.clientY-py)>10)clearTimeout(h)};b.onpointerdown=e=>{held=false;px=e.clientX;py=e.clientY;clearTimeout(h);if(!ed)h=setTimeout(()=>{held=true;keep(f.n+' überschrieben.');S.fav=S.fav.map((x,j)=>j==i?{...x,k:S.k,b:S.b}:x);S.sel=f.n;navigator.vibrate?.(40);set()},1000)};
   b.onpointerup=b.onpointercancel=b.onpointerleave=()=>clearTimeout(h);b.oncontextmenu=e=>e.preventDefault();
-  b.onclick=()=>{if(held)return;if(ed){keep(f.n+' gelöscht.');S.fav=S.fav.filter((_,j)=>j!=i);if(!S.fav.length)ed=false}else{S.k=f.k;S.b=f.b;S.on=true;mode=null}set()};return b}));kick()}
+  b.onclick=()=>{if(held)return;if(ed){keep(f.n+' gelöscht.');S.fav=S.fav.filter((_,j)=>j!=i);if(!S.fav.length)ed=false}else{S.k=f.k;S.b=f.b;S.sel=f.n;S.on=true;mode=null}set()};return b}));kick()}
 const keep=t=>{back=S.fav;$('msg').textContent=t};
 function set(){draw();send();try{localStorage.setItem('licht',JSON.stringify(S))}catch(e){}}
 document.addEventListener('click',e=>{const d=e.target.closest('[data-m],[data-c],[data-a]')?.dataset;if(!d)return;
@@ -194,7 +198,7 @@ $('pad').onpointerdown=e=>{if(e.target.id!='cl')hit()};
 addEventListener('keydown',e=>{if($('pad').hidden)return;if(e.key=='Escape')shut();else if(e.key==' '&&e.target.id!='cl'){e.preventDefault();hit()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('pad').hidden)shut()});
 $('edit').onclick=()=>{ed=!ed;draw()};$('undo').onclick=()=>{S.fav=back;back=null;$('msg').textContent='Wiederhergestellt.';set()};
-$('add').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(!n){$('msg').textContent='Gib zuerst einen Namen ein.';$('name').focus();return}keep(n+' gespeichert.');S.fav=[...S.fav.filter(f=>f.n!=n),{n,k:S.k,b:S.b}];$('name').value='';$('name').blur();set()};
+$('add').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(!n){$('msg').textContent='Gib zuerst einen Namen ein.';$('name').focus();return}keep(n+' gespeichert.');S.fav=[...S.fav.filter(f=>f.n!=n),{n,k:S.k,b:S.b}];S.sel=n;$('name').value='';$('name').blur();set()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({name:$('name').value}));
 const start=d=>{if(d?.name)$('name').value=d.name;draw();status(window!==top?'Demo, ohne Lampen':'')};hot?.ready?hot.ready(start):start(hot?.data);
 }
