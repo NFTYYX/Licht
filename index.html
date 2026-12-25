@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Fahrzeuglicht App</title>
+<meta name="claude:search" content="Bedienoberfläche für LED-Lampen am Auto mit Bluetooth-Controller „Lighting“ oder „QStar“. In einer Vorschau läuft sie als Demo ohne Lampen. Man zieht den Finger über ein Feld aus Leuchtpunkten und stellt so Helligkeit und Lichtfarbe ein, wählt Strobo-Modi mit Tempo und speichert Favoriten. Dunkles, reduziertes Design, das die eingestellte Lichtfarbe annimmt. Auch: LED-Controller-App, Alternative zu Lighting Driver.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0f1012;--p:#1d1f23;--ink:#f7f8f9;--mut:#a9aeb6;--l:#fff6ea}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 "Red Hat Display",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}button{border:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--l);outline-offset:3px}[hidden]{display:none!important}
+main{max-width:460px;margin:auto;padding:14px 16px 28px;display:grid;gap:16px}
+@media(min-width:820px){main{max-width:1080px;min-height:100%;grid-template:auto 1fr/minmax(0,1fr) 400px;gap:20px 40px;padding:28px 32px}header{grid-column:1/-1}.pan{align-content:center}#pad{height:auto!important;min-height:480px}}
+</style></head><body><main>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:21px;font-weight:700;line-height:1.15;margin:0}header span{color:var(--mut);font-size:14px}
+#pw{width:56px;height:56px;border-radius:50%;background:var(--p);display:grid;place-items:center;flex:none}
+#pw[aria-pressed=true]{background:var(--l);color:#0f1012}#pw svg{width:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+#con{min-height:44px;padding:0 16px;border-radius:99px;background:var(--ink);color:#0f1012;font-weight:700}
+#pad{position:relative;height:min(40vh,340px);min-height:230px;border-radius:30px;background:#16181b;overflow:hidden;touch-action:none;cursor:crosshair}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+#hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:14px;color:#fff;pointer-events:none}#hint b{background:#0f1012d9;padding:5px 12px;border-radius:99px;font-weight:600}
+</style>
+<header><div style="flex:1"><h1>Fahrzeuglicht</h1><span id="st" role="status">Nicht verbunden</span></div><button id="con">Verbinden</button><button id="pw" aria-label="Licht ein oder aus"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.5 6.8a8 8 0 1 0 11 0"/></svg></button></header>
+<div id="pad"><canvas id="cv" aria-hidden="true"></canvas><div id="hint"><b id="ht"></b></div></div>
+<style>
+.pan{display:grid;gap:20px;align-content:start}
+.num{display:grid;grid-template-columns:1fr 1fr;gap:16px}.num b{display:block;font-size:40px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.num span{color:var(--mut)}
+.tab{display:grid;grid-template-columns:repeat(3,1fr);background:var(--p);border-radius:18px;padding:4px}
+.tab button{min-height:46px;border-radius:14px;background:none;color:var(--mut);font-weight:600}.tab button[aria-selected=true]{background:var(--ink);color:#0f1012}
+.v{display:grid;gap:14px;align-content:start;min-height:270px}
+label{font-weight:600}
+input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:9px;background:var(--t)}
+input[type=range]::-moz-range-track{height:12px;border-radius:9px;background:var(--t)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-9px;border-radius:50%;background:#fff;border:7px solid #0f1012;box-shadow:0 0 0 2.5px #fff}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:7px solid #0f1012;box-shadow:0 0 0 2.5px #fff}
+#bri{--t:linear-gradient(90deg,#34373d,var(--l))}#tmp{--t:linear-gradient(90deg,#ffb35c,#ffe0b0 38%,#fff6ea 58%,#dfe9ff 80%,#bcd3ff)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g button{min-height:64px;border-radius:18px;background:var(--p);padding:10px 14px;text-align:left;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.g button.on{background:var(--l);color:#0f1012}.g small{display:block;font-size:14px;font-weight:500;color:var(--mut)}.g .on small{color:#33363b}
+.g svg{display:block;width:100%;height:16px;margin-top:6px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linejoin:round}
+.sp{display:flex;gap:8px;align-items:center}.sp span{flex:1;font-weight:600}.sp button{min-height:44px;padding:0 14px;border-radius:14px;background:var(--p);font-weight:600}.sp .on{background:var(--ink);color:#0f1012}
+.warn{margin:0;color:var(--mut);font-size:14px}
+form{display:flex;gap:10px}#name{flex:1;height:50px;border:2px solid #5a5f68;border-radius:16px;background:none;padding:0 14px}#name::placeholder{color:var(--mut)}
+form button{border-radius:16px;padding:0 18px;background:var(--ink);color:#0f1012;font-weight:700}#edit{justify-self:end;background:none;min-height:44px;color:var(--mut);font-weight:600}#msg{margin:0;color:var(--mut);min-height:1.4em}
+</style>
+<section class="pan">
+<div class="num"><div><b id="bo"></b><span>Helligkeit</span></div><div><b id="to"></b><span id="kd"></span></div></div>
+<div class="tab" role="tablist"><button role="tab" data-t="licht">Licht</button><button role="tab" data-t="strobo">Strobo</button><button role="tab" data-t="fav">Favoriten</button></div>
+<div class="v" id="v-licht"><div><label for="bri">Helligkeit</label><input type="range" id="bri" min="5" max="100"></div><div><label for="tmp">Lichtfarbe</label><input type="range" id="tmp" min="3000" max="6500" step="50"></div></div>
+<div class="v" id="v-strobo"><div class="g" id="modes"></div><div class="sp" id="spd"><span>Tempo</span></div><p class="warn">Nicht im Straßenverkehr benutzen. Blitzlicht kann bei empfindlichen Menschen epileptische Anfälle auslösen. Mehr als drei Blitze pro Sekunde macht die App selbst nicht. „Lampe“ nutzt das Blinken, das im Controller steckt, dessen Tempo ist unbekannt. Beim Verlassen der App stoppt der Strobo.</p></div>
+<div class="v" id="v-fav"><div class="g" id="fl"></div><button id="edit"></button><form id="add"><input id="name" maxlength="18" autocomplete="off" aria-label="Name für neuen Favoriten" placeholder="Name, z. B. Nebel"><button>Speichern</button></form><p id="msg" role="status"></p></div>
+<style>
+details{border-top:1px solid #34373d;padding-top:6px}summary{min-height:44px;display:flex;align-items:center;color:var(--mut);font-weight:600;cursor:pointer}
+.dg{display:flex;flex-wrap:wrap;gap:8px}.dg button{min-height:44px;padding:0 14px;border-radius:14px;background:var(--p);font-weight:600}
+#uu{width:100%;height:48px;border:2px solid #5a5f68;border-radius:14px;background:none;padding:0 12px;margin:10px 0}
+#log{height:200px;overflow:auto;margin:10px 0 0;padding:10px 12px;border-radius:14px;background:#000;font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<details id="diag"><summary>Verbindung prüfen</summary><div class="dg"><button id="all">Alle Geräte zeigen</button><button id="ver">Version abfragen</button><button id="nxt">Nächster Kanal</button><button id="dis">Trennen</button><button id="cp">Protokoll kopieren</button></div><input id="uu" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Eigene Service-UUID" placeholder="Eigene Service-UUID, z. B. FFE0"><pre id="log"></pre></details>
+</section></main>
+<script>
+{
+const $=i=>document.getElementById(i),R=document.documentElement.style,cl=(x,a,b)=>Math.min(b,Math.max(a,x));
+const DEF=[{n:'Warm',k:3000,b:60},{n:'Neutral',k:4300,b:80},{n:'Tageslicht',k:5500,b:100},{n:'Kalt',k:6500,b:100}];
+let S={on:true,k:4300,b:80,tempo:1,fav:DEF},mode=null,t0=0,tab='licht',ed=false;
+try{const o=JSON.parse(localStorage.getItem('licht'));if(o&&Array.isArray(o.fav))S={...S,...o}}catch(e){}
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const ST=[[3000,255,179,92],[4300,255,224,176],[5000,255,246,234],[5800,223,233,255],[6500,188,211,255]];
+const mix=k=>{let i=1;while(i<4&&ST[i][0]<k)i++;const a=ST[i-1],b=ST[i],t=(k-a[0])/(b[0]-a[0]);return [1,2,3].map(j=>Math.round(a[j]+(b[j]-a[j])*t))},rgb=k=>`rgb(${mix(k)})`;
+const kind=k=>k<3700?'Warmweiß':k<5000?'Neutralweiß':k<6000?'Tageslichtweiß':'Kaltweiß';
+// Zyklusdauer in Sekunden je Tempo. So gewählt, dass nie mehr als 3 Blitze in eine Sekunde fallen.
+const win=(...w)=>p=>w.some(x=>p>=x&&p<x+.12)?1:.04,MO='101010001110111011100010101'+'0000000';
+const MODES=[
+{id:'lampe',nat:1,n:'Lampe',T:[1,.7,.5],f:p=>p<.5?1:.04,d:'M0 14h10V2h10v12h10V2h10v12h10V2h10v12h10V2h10'},
+{id:'blitz',n:'Blitz',T:[1,.6,.38],f:p=>p<.35?1:.04,d:'M0 14h6V2h8v12h16V2h8v12h16V2h8v12h18'},
+{id:'doppel',n:'Doppelblitz',T:[1.8,1.3,.95],f:win(0,.22),d:'M0 14h8V2h5v12h5V2h5v12h24V2h5v12h5V2h5v12h13'},
+{id:'dreifach',n:'Dreifachblitz',T:[2.2,1.7,1.3],f:win(0,.2,.4),d:'M0 14h12V2h6v12h6V2h6v12h6V2h6v12h38'},
+{id:'puls',n:'Puls',T:[4,2.6,1.6],f:p=>.08+.92*(.5-.5*Math.cos(p*6.283)),d:'M0 14q10 0 20-12 10 12 20 12t20-12q10 12 20 12'},
+{id:'wechsel',n:'Warm und kalt',T:[4,2.6,1.6],f:()=>1,k:p=>3000+3500*(.5-.5*Math.cos(p*6.283)),d:'M0 8q10-12 20 0t20 0 20 0 20 0'},
+{id:'sos',n:'SOS',T:[10.2,8.2,6.8],f:p=>MO[Math.floor(p*MO.length)]=='1'?1:.04,d:'M0 14h4V2h3v12h4V2h3v12h4V2h3v12h6V2h9v12h4V2h9v12h4V2h9v12h18'}];
+// ---- Bluetooth ----
+// Lighting: FA SEQ AA 03 gelb hell blinken CRC DD. QStar: 56 gelb weiß hell blinken 00 AA.
+const hex=a=>[...a].map(x=>x.toString(16).padStart(2,'0').toUpperCase()).join(' ');
+const frame=(seq,cmd,d)=>[0xFA,seq&255,cmd,d.length,...d,[cmd,d.length,...d].reduce((x,y)=>x^y,0)&255,0xDD];
+const u16=x=>'0000'+x.toString(16).padStart(4,'0')+'-0000-1000-8000-00805f9b34fb';
+const SRV=[0xFFD5,0xFFD0,0xFFE0,0xFFE5,0xFFF0,0xFF00,0xFF10,0xFFA0,0xFFB0,0xAE30].map(u16).concat('6e400001-b5a3-f393-e0a9-e50e24dcca9e','49535343-fe7d-4ae5-8fa9-9fafd205e455');
+let devs=[],live=false;
+const log=t=>{const l=$('log');l.append(new Date().toLocaleTimeString('de-DE')+'  '+t+'\n');while(l.childNodes.length>300)l.firstChild.remove();l.scrollTop=l.scrollHeight};
+const status=t=>{$('st').textContent=t||(devs.length?devs.length>1?devs.length+' Lampen verbunden':'Verbunden mit '+devs[0].name:'Nicht verbunden');$('con').textContent=devs.length?'Weitere':'Verbinden'};
+const put=(c,a)=>c.properties.writeWithoutResponse?c.writeValueWithoutResponse(new Uint8Array(a)):c.writeValueWithResponse(new Uint8Array(a));
+const nap=ms=>new Promise(r=>setTimeout(r,ms)),short=u=>u.startsWith('0000')?u.slice(4,8).toUpperCase():u;
+function want(d){const t=performance.now(),nat=S.on&&mode&&mode.nat,g=nat?{b:S.b,k:S.k}:raw(t);let b=Math.round(g.b);if(S.on&&mode&&!nat){if(b<=S.b*.05)b=0;else if(mode.id=='puls')b=Math.min(100,Math.round(b/4)*4)}
+ const y=cl(Math.round((6500-g.k)/35),0,100);return d.old?[y,100-y,b,nat?S.tempo+1:0]:[y,b,nat?1:0]}
+async function pump(d){if(!live||d.busy)return;const w=want(d),k=w.join();if(k==d.last)return;d.busy=true;d.last=k;const f=d.old?[0x56,...w,0,0xAA]:frame(d.seq++,0xAA,w);
+ try{await put(d.ch[d.i],f);if(!mode)log(d.name+' < '+hex(f))}catch(e){d.last='';log('Senden fehlgeschlagen: '+e.message);if(++d.err>4&&devs.includes(d)){d.dev.gatt.disconnect()}}
+ await nap(mode&&['puls','wechsel'].includes(mode.id)?110:55);d.busy=false}
+setInterval(()=>devs.forEach(pump),40);
+function send(){live=true;devs.forEach(pump)}
+async function ask(d,c){d.ans=false;const f=frame(d.seq++,0xAB,[]);log(d.name+' < '+hex(f)+' (Version, Kanal '+short(c.uuid)+')');await put(c,f);for(let i=0;i<9&&!d.ans;i++)await nap(100);return d.ans}
+async function connect(any){
+ if(!navigator.bluetooth){status('Demo, ohne Lampen');log('Dieser Browser kann hier kein Bluetooth. Nötig ist Chrome auf Android und eine eigene https-Adresse.');$('diag').open=true;return}
+ let dev;try{const x=$('uu').value.trim().toLowerCase(),own=/^[0-9a-f]{4}$/.test(x)?[u16(parseInt(x,16))]:/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(x)?[x]:[];
+  const o={optionalServices:[...new Set([...SRV,...own])]};if(any)o.acceptAllDevices=true;else o.filters=[{namePrefix:'Lighting'},{namePrefix:'QStar'}];dev=await navigator.bluetooth.requestDevice(o)}
+ catch(e){log(e.name+': '+e.message);status(e.name=='SecurityError'?'Demo, ohne Lampen':e.name=='NotFoundError'?'Keine Lampe ausgewählt':'Bluetooth nicht verfügbar');if(e.name!='NotFoundError')$('diag').open=true;setTimeout(()=>e.name=='NotFoundError'&&status(),3000);return}
+ if(devs.some(d=>d.dev.id==dev.id)){status();return}
+ const d={dev,name:dev.name||'Unbenannt',old:/^QStar/i.test(dev.name||''),ch:[],i:0,seq:0,err:0,last:'',busy:false,ans:false};
+ try{status('Verbinde mit '+d.name);const g=await dev.gatt.connect();
+  for(const sv of await g.getPrimaryServices())for(const c of await sv.getCharacteristics()){const p=c.properties;log(short(sv.uuid)+' / '+short(c.uuid)+' '+['read','write','writeWithoutResponse','notify'].filter(k=>p[k]).join(', '));
+   if(p.write||p.writeWithoutResponse)d.ch.push(c);
+   if(p.notify)try{c.addEventListener('characteristicvaluechanged',e=>{const a=new Uint8Array(e.target.value.buffer);log(d.name+' > '+hex(a));if(a[0]==0xFB&&a[2]==0xAB)d.ans=true});await c.startNotifications()}catch(e){log('Antworten nicht lesbar: '+e.message)}}
+  if(!d.ch.length)throw Error('kein Kanal zum Schreiben gefunden');
+  if(d.old)d.i=Math.max(0,d.ch.findIndex(c=>short(c.uuid)=='FFD9'));
+  else for(let i=0;i<d.ch.length;i++){try{if(await ask(d,d.ch[i])){d.i=i;log('Controller antwortet auf Kanal '+short(d.ch[i].uuid));break}}catch(e){log(e.message)}}
+  dev.addEventListener('gattserverdisconnected',()=>{devs=devs.filter(x=>x!=d);log(d.name+' getrennt');status()},{once:true});
+  devs.push(d);live=false;log('Bereit: '+d.name+', Kanal '+short(d.ch[d.i].uuid));status()}
+ catch(e){log('Verbindung fehlgeschlagen: '+e.message);$('diag').open=true;try{dev.gatt.disconnect()}catch(_){}status('Verbindung fehlgeschlagen')}}
+$('con').onclick=()=>connect(false);$('all').onclick=()=>connect(true);
+$('ver').onclick=async()=>{if(!devs.length)log('Erst verbinden.');for(const d of devs)if(!d.old)try{if(!await ask(d,d.ch[d.i]))log('Keine Antwort.')}catch(e){log(e.message)}else log('QStar kennt keine Versionsabfrage.')};
+$('nxt').onclick=()=>{if(!devs.length)log('Erst verbinden.');for(const d of devs){d.i=(d.i+1)%d.ch.length;d.last='';log(d.name+': Kanal '+short(d.ch[d.i].uuid))}};
+$('dis').onclick=()=>[...devs].forEach(d=>d.dev.gatt.disconnect());
+$('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('log').textContent);$('cp').textContent='Kopiert'}catch(e){getSelection().selectAllChildren($('log'));$('cp').textContent='Markiert'}setTimeout(()=>$('cp').textContent='Protokoll kopieren',1600)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode){mode=null;set()}});
+const cv=$('cv'),cx=cv.getContext('2d');let W=0,H=0,cur={b:0,k:S.k},raf=0;
+function now(t){return calm.matches&&S.on?{b:S.b,k:S.k}:raw(t)}
+function raw(t){if(!S.on)return {b:0,k:S.k};if(mode){const p=((t-t0)/1000/mode.T[S.tempo])%1;return {b:S.b*mode.f(p),k:mode.k?mode.k(p):S.k}}return {b:S.b,k:S.k}}
+function paint(t){raf=0;const g=now(t),e=mode?1:.22;cur.b+=(g.b-cur.b)*e;cur.k+=(g.k-cur.k)*e;
+ const [r,gr,b]=mix(cl(cur.k,3000,6500)),L=cur.b/100,px=30+(W-60)*(S.k-3000)/3500,py=H-30-(H-60)*(S.b-5)/95,st=17,nx=Math.floor((W-24)/st),ny=Math.floor((H-24)/st),ox=(W-(nx-1)*st)/2,oy=(H-(ny-1)*st)/2,rad=Math.max(W,H)*(.28+.5*L);
+ cx.clearRect(0,0,W,H);
+ for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const x=ox+i*st,y=oy+j*st,d=Math.hypot(x-px,y-py)/rad,a=L*Math.max(0,1-d*d);cx.fillStyle=a>.02?`rgba(${r},${gr},${b},${(.1+.9*a).toFixed(3)})`:'#2c2f34';cx.beginPath();cx.arc(x,y,1.8+5.4*a,0,7);cx.fill()}
+ cx.strokeStyle='#0f1012';cx.lineWidth=9;cx.beginPath();cx.arc(px,py,17,0,7);cx.stroke();cx.strokeStyle='#fff';cx.lineWidth=4;cx.stroke();
+ if((S.on&&mode&&!calm.matches)||Math.abs(g.b-cur.b)>.3||Math.abs(g.k-cur.k)>8)kick()}
+const kick=()=>{if(!raf)raf=requestAnimationFrame(paint)};
+const ro=new ResizeObserver(()=>{const r=$('pad').getBoundingClientRect(),q=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*q;cv.height=H*q;cx.setTransform(q,0,0,q,0,0);kick()});ro.observe($('pad'));
+const btn=(h,on,f)=>{const b=document.createElement('button');b.className=on?'on':'';b.setAttribute('aria-pressed',on);b.append(...h);b.onclick=f;return b},small=t=>{const s=document.createElement('small');s.textContent=t;return s};
+$('modes').innerHTML=MODES.map(m=>`<button data-m="${m.id}">${m.n}<svg viewBox="0 0 80 16" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="${m.d}"/></svg></button>`).join('');
+$('spd').insertAdjacentHTML('beforeend',['Langsam','Mittel','Schnell'].map((x,i)=>`<button data-s="${i}">${x}</button>`).join(''));
+function draw(){R.setProperty('--l',rgb(S.k));$('pw').setAttribute('aria-pressed',S.on);
+ $('bo').textContent=S.b+' %';$('to').textContent=S.k+' K';$('kd').textContent=kind(S.k);$('bri').value=S.b;$('tmp').value=S.k;
+ $('ht').textContent=!S.on?'Licht ist aus':mode?mode.n+(calm.matches?' läuft, Vorschau ohne Blitzen':' läuft'):'Ziehen: links warm, oben hell';
+ for(const b of document.querySelectorAll('[data-t]'))b.setAttribute('aria-selected',b.dataset.t==tab);
+ for(const x of['licht','strobo','fav'])$('v-'+x).hidden=x!=tab;
+ for(const b of document.querySelectorAll('[data-m]')){const o=!!mode&&mode.id==b.dataset.m;b.className=o?'on':'';b.setAttribute('aria-pressed',o)}
+ for(const b of document.querySelectorAll('[data-s]')){const o=+b.dataset.s==S.tempo;b.className=o?'on':'';b.setAttribute('aria-pressed',o)}
+ $('edit').hidden=!S.fav.length;$('edit').textContent=ed?'Fertig':'Bearbeiten';
+ $('fl').replaceChildren(...S.fav.map((f,i)=>btn([f.n,small(ed?'Löschen':f.b+' %, '+f.k+' K')],!ed&&!mode&&f.k==S.k&&f.b==S.b,()=>{if(ed){S.fav=S.fav.filter((_,j)=>j!=i);if(!S.fav.length)ed=false;$('msg').textContent=f.n+' gelöscht.'}else{S.k=f.k;S.b=f.b;S.on=true;mode=null}set()})));kick()}
+function set(){draw();send();try{localStorage.setItem('licht',JSON.stringify(S))}catch(e){}}
+document.addEventListener('click',e=>{const d=e.target.closest('[data-t],[data-m],[data-s]')?.dataset;if(!d)return;if(d.t)tab=d.t;if(d.s)S.tempo=+d.s;if(d.m){mode=mode?.id==d.m?null:MODES.find(m=>m.id==d.m);t0=performance.now();S.on=true}set()});
+$('pw').onclick=()=>{S.on=!S.on;if(!S.on)mode=null;set()};
+$('bri').oninput=e=>{S.b=+e.target.value;S.on=true;set()};$('tmp').oninput=e=>{S.k=+e.target.value;S.on=true;set()};
+const pad=$('pad'),mv=e=>{const r=pad.getBoundingClientRect();S.k=Math.round((3000+3500*cl((e.clientX-r.left-30)/(r.width-60),0,1))/50)*50;S.b=Math.round(5+95*cl((r.bottom-30-e.clientY)/(r.height-60),0,1));S.on=true;set()};
+pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);mv(e)};pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))mv(e)};
+$('edit').onclick=()=>{ed=!ed;draw()};
+$('add').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(!n){$('msg').textContent='Gib zuerst einen Namen ein.';$('name').focus();return}S.fav=[...S.fav.filter(f=>f.n!=n),{n,k:S.k,b:S.b}];$('name').value='';$('name').blur();$('msg').textContent=n+' gespeichert.';set()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({name:$('name').value,tab}));
+const start=d=>{if(d?.name)$('name').value=d.name;if(d?.tab)tab=d.tab;draw();status(window!==top?'Demo, ohne Lampen':'')};hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
