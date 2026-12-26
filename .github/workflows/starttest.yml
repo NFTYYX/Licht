@@ -15,8 +15,9 @@ jobs:
           I="system-images;android-34;google_apis;x86_64"
           yes | sdkmanager --install "$I" emulator platform-tools > /dev/null
           echo no | avdmanager create avd -n t -k "$I" -d pixel_6 --force
-          (emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > emu.log 2>&1 &)
-          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          (ANDROID_AVD_HOME=$(dirname $(find $HOME -name t.ini -path '*avd*' | head -1)) emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > emu.log 2>&1 &)
+          sleep 25; cat emu.log | tail -30; ls -la /dev/kvm; adb devices; df -h / | tail -1
+          timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -30 emu.log; adb devices; exit 1; }
           sleep 15; adb install -r Fahrzeuglicht.apk; adb logcat -c
           adb shell am start -W -n de.licht.app/.MainActivity; sleep 14
           adb exec-out screencap -p > 1.png
