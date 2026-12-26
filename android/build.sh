@@ -2,7 +2,7 @@
 # Baut die APK direkt mit den Android-Werkzeugen, ohne weitere Bibliotheken.
 set -euo pipefail
 cd "$(dirname "$0")"
-SDK="${ANDROID_HOME:?}"; BT=$(ls -d "$SDK"/build-tools/*/ | grep -v -- - | sort -V | tail -1); JAR=$(ls -d "$SDK"/platforms/android-3[5-9]*/android.jar | sort -V | head -1)
+SDK="${ANDROID_HOME:?}"; BT="$SDK/build-tools/$(ls "$SDK/build-tools" | grep -E '^[0-9.]+$' | sort -V | tail -1)"; JAR=$(ls -d "$SDK"/platforms/android-3[5-9]*/android.jar | sort -V | head -1)
 echo "$BT $JAR"
 rm -rf out; mkdir -p out/assets out/classes out/gen
 cp ../icon-192.png out/assets/; cp bridge.js out/assets/
