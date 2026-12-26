@@ -1,0 +1,28 @@
+name: Starttest
+on: { push: { branches: [starttest] } }
+permissions: { contents: read }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - run: |
+          set -x
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          gh release download app-2 -R NFTYYX/Licht -p '*.apk'
+          S=$ANDROID_HOME; export PATH=$S/cmdline-tools/latest/bin:$S/platform-tools:$S/emulator:$PATH
+          I="system-images;android-34;google_apis;x86_64"
+          yes | sdkmanager --install "$I" emulator platform-tools > /dev/null
+          echo no | avdmanager create avd -n t -k "$I" -d pixel_6 --force
+          (emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > emu.log 2>&1 &)
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          sleep 15; adb install -r Fahrzeuglicht.apk; adb logcat -c
+          adb shell am start -W -n de.licht.app/.MainActivity; sleep 14
+          adb exec-out screencap -p > 1.png
+          adb shell wm size; adb shell input tap 930 190; sleep 5; adb exec-out screencap -p > 2.png
+          adb shell pidof de.licht.app && echo LAEUFT
+          adb logcat -d | grep -E "FATAL|AndroidRuntime|chromium|de.licht" | tail -25
+          sudo apt-get install -y -q imagemagick >/dev/null 2>&1 || true
+          convert 1.png 2.png +append -resize 760x -quality 60 b.jpg
+          set +x; echo BILD_START; base64 -w 150 b.jpg; echo BILD_ENDE
