@@ -1,0 +1,28 @@
+name: Android-App
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: android
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      CODE: ${{ github.run_number }}
+      KEY: /home/runner/licht-key/key.jks
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      # Der Signierschlüssel bleibt im Zwischenspeicher und steht nicht im öffentlichen Repository.
+      - uses: actions/cache@v4
+        with: { path: /home/runner/licht-key, key: licht-key-v1 }
+      - run: |
+          mkdir -p "$(dirname "$KEY")"
+          [ -f "$KEY" ] || keytool -genkeypair -keystore "$KEY" -storepass android -keypass android -alias licht -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Fahrzeuglicht"
+      - run: bash android/build.sh
+      - run: gh release create "app-$CODE" android/out/Fahrzeuglicht.apk --title "Fahrzeuglicht 1.$CODE" --notes "Installationsdatei für Android 8 oder neuer." --latest
+        env: { GH_TOKEN: '${{ github.token }}' }

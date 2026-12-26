@@ -169,16 +169,21 @@ async function connect(any){
  let dev;try{const x=$('uu').value.trim().toLowerCase(),own=/^[0-9a-f]{4}$/.test(x)?[u16(parseInt(x,16))]:/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(x)?[x]:[];
   const o={optionalServices:[...new Set([...SRV,...own])]};if(any)o.acceptAllDevices=true;else o.filters=[{namePrefix:'Lighting'},{namePrefix:'QStar'}];dev=await navigator.bluetooth.requestDevice(o)}
  catch(e){log(e.name+': '+e.message);status(e.name=='SecurityError'?'Demo, ohne Lampen':e.name=='NotFoundError'?'Keine Lampe ausgewählt':'Bluetooth nicht verfügbar');if(e.name!='NotFoundError')go(3);setTimeout(()=>e.name=='NotFoundError'&&status(),3000);return}
+ await adopt(dev)}
+const mem=v=>{try{if(v)localStorage.setItem('licht_lampen',JSON.stringify(v));return JSON.parse(localStorage.getItem('licht_lampen'))||[]}catch(e){return []}};
+// Nur in der Android-App: bekannte Lampen beim Start suchen und verbinden.
+async function auto(){for(const m of mem()){if([...known].some(d=>d.dev.id==m.id))continue;status('Suche '+m.name);try{await adopt(await navigator.bluetooth.find(m.id,m.name),true)}catch(e){log(m.name+': '+e.message);if(e.name=='AbortError')return}}if(!known.size)status()}
+async function adopt(dev,quiet){
  if([...known].some(d=>d.dev.id==dev.id)){status();return}
  const d={dev,name:dev.name||'Unbenannt',old:/^QStar/i.test(dev.name||''),ch:[],i:0,seq:0,err:0,last:'',busy:false,ans:false,bye:false,re:false};
  if(!devs.length)live=false;known.add(d);
- try{status('Verbinde mit '+d.name);await open(d);
+ try{status('Verbinde mit '+d.name);await open(d);if(window.NATIV)mem([...mem().filter(m=>m.id!=dev.id),{id:dev.id,name:d.name}]);
   dev.addEventListener('gattserverdisconnected',()=>{const w=devs.includes(d);devs=devs.filter(x=>x!=d);if(!w)return;log(d.name+' getrennt');status();if(d.bye)known.delete(d);else again(d)})}
- catch(e){known.delete(d);log('Verbindung fehlgeschlagen: '+e.message);go(3);try{dev.gatt.disconnect()}catch(_){}status('Verbindung fehlgeschlagen')}}
+ catch(e){known.delete(d);log('Verbindung fehlgeschlagen: '+e.message);if(!quiet)go(3);try{dev.gatt.disconnect()}catch(_){}status('Verbindung fehlgeschlagen')}}
 $('con').onclick=()=>connect(false);$('all').onclick=()=>connect(true);
 $('ver').onclick=async()=>{if(!devs.length)log('Erst verbinden.');for(const d of devs)if(!d.old)try{if(!await ask(d,d.ch[d.i]))log('Keine Antwort.')}catch(e){log(e.message)}else log('QStar kennt keine Versionsabfrage.')};
 $('nxt').onclick=()=>{if(!devs.length)log('Erst verbinden.');for(const d of devs){d.i=(d.i+1)%d.ch.length;d.last='';d.uuid=d.ch[d.i].uuid;log(d.name+': Kanal '+short(d.ch[d.i].uuid))}};
-$('dis').onclick=()=>{for(const d of [...known]){d.bye=true;if(devs.includes(d))d.dev.gatt.disconnect();else known.delete(d)}status()};
+$('dis').onclick=()=>{if(window.NATIV)mem([]);for(const d of [...known]){d.bye=true;if(devs.includes(d))d.dev.gatt.disconnect();else known.delete(d)}status()};
 $('swp').onclick=()=>{S.tausch=1-S.tausch;log('Seiten getauscht.');set()};
 $('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('log').textContent);$('cp').textContent='Kopiert'}catch(e){getSelection().selectAllChildren($('log'));$('cp').textContent='Markiert'}setTimeout(()=>$('cp').textContent='Protokoll kopieren',1600)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode){mode=null;set()}});
@@ -200,7 +205,7 @@ function paint(t){raf=0;const e=mode||tr?1:.22;let mv=0;[$('hL'),$('hR')].forEac
  if((S.on&&mode&&!calm.matches)||tr||mv)kick()}
 // Musik: auf Schläge im Bass achten, höchstens alle 340 ms ein Blitz.
 let mic=null,wait=false;
-async function micOn(){wait=true;let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){wait=false;$('mm').textContent=e.name=='NotAllowedError'?'Das Mikrofon ist nicht erlaubt. Erlaube es in Chrome über das Symbol neben der Adresse.':'Hier ist kein Mikrofon verfügbar.';return false}
+async function micOn(){wait=true;let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){wait=false;$('mm').textContent=e.name=='NotAllowedError'?window.NATIV?'Das Mikrofon ist nicht erlaubt. Erlaube es in den Android-Einstellungen unter Apps, Fahrzeuglicht, Berechtigungen.':'Das Mikrofon ist nicht erlaubt. Erlaube es in Chrome über das Symbol neben der Adresse.':'Hier ist kein Mikrofon verfügbar.';return false}
  wait=false;const ax=new AudioContext,an=ax.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.3;ax.createMediaStreamSource(st).connect(an);ax.resume();mic={st,ax,an,a:new Uint8Array(an.frequencyBinCount),m:60};return true}
 function micOff(){if(mic){mic.st.getTracks().forEach(x=>x.stop());mic.ax.close();mic=null}}
 function listen(t){if(!mic)return;mic.an.getByteFrequencyData(mic.a);const n=Math.max(2,Math.round(160/(mic.ax.sampleRate/1024)));let e=0;for(let i=1;i<=n;i++)e+=mic.a[i];e/=n;if(e>50&&e>mic.m*1.12&&t-hitT>=340)hitT=t;mic.m=mic.m*.95+e*.05}
@@ -277,6 +282,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('pad').
 $('edit').onclick=()=>{ed=!ed;draw()};$('undo').onclick=()=>{S.fav=back;back=null;$('msg').textContent='Wiederhergestellt.';set()};
 $('add').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(!n){$('msg').textContent='Gib zuerst einen Namen ein.';$('name').focus();return}keep(n+' gespeichert.');S.fav=[...S.fav.filter(f=>f.n!=n),{n,k:S.k,b:S.b}];S.sel=n;$('name').value='';$('name').blur();set()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({name:$('name').value}));
-const start=d=>{if(d?.name)$('name').value=d.name;draw();status(window!==top?'Demo, ohne Lampen':'')};hot?.ready?hot.ready(start):start(hot?.data);
+const start=d=>{if(d?.name)$('name').value=d.name;draw();status(window!==top?'Demo, ohne Lampen':'');if(window.NATIV)auto()};hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
